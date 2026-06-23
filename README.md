@@ -1,22 +1,61 @@
-# React TypeScript + Java Spring Boot Example
+# React TypeScript Task Board
 
-A small full-stack task board demonstrating a component-based React TypeScript frontend and a Java Spring Boot REST API.
+Full-stack task manager with two runnable stacks:
 
-## Stack
+| Stack | Folder | Auth | API |
+|-------|--------|------|-----|
+| **Next.js + Auth.js** (recommended) | `next/` | HttpOnly session cookie, CSRF on auth routes | Next.js API routes |
+| React + Java Spring Boot (original) | `frontend/` + `backend/` | None | Java REST on `:8080` |
 
-- **Frontend**: React 19, TypeScript, Vite
-- **Backend**: Java 17, Spring Boot 3, Maven
-- **API**: JSON REST over `/api/tasks`
+## Next.js + Auth.js (recommended)
 
-## Project layout
+Auth.js handles sign-in, **HttpOnly encrypted session cookies**, and route protection. You do not manage access/refresh tokens manually.
+
+### Run
+
+```bash
+cd next
+npm install
+cp .env.example .env.local
+# Set AUTH_SECRET (e.g. openssl rand -base64 32)
+npm run dev
+```
+
+Open `http://localhost:3000`. You will be redirected to `/login`.
+
+**Demo login:** `demo@example.com` / `password123`
+
+### What Auth.js provides here
+
+- **Session cookie** (HttpOnly, signed with `AUTH_SECRET`) instead of `localStorage` tokens
+- **CSRF protection** on `/api/auth/*` routes (built into Auth.js)
+- **Middleware** redirects unauthenticated users to `/login`
+- **Protected API** (`/api/tasks`) checks `auth()` server-side per request
+
+### Layout
 
 ```
-react-java-tasks/
-  backend/     Spring Boot API (port 8080)
-  frontend/    React + TypeScript UI (port 5173)
+next/
+  src/auth.ts              Auth.js config (Credentials provider)
+  src/auth.config.ts       Edge-safe config for middleware
+  middleware.ts            Protects `/` and `/api/tasks`
+  src/app/api/auth/        Auth.js handlers
+  src/app/api/tasks/       Task CRUD (per-user, in-memory)
+  src/components/          Task board UI
 ```
 
-## Run locally
+### API endpoints (session required)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/tasks` | List tasks for signed-in user |
+| `POST` | `/api/tasks` | Create task `{ "title": "..." }` |
+| `PATCH` | `/api/tasks/{id}/toggle` | Toggle completion |
+| `DELETE` | `/api/tasks/{id}` | Delete task |
+
+---
+
+## Original: React + Java Spring Boot
 
 ### Backend
 
@@ -25,7 +64,7 @@ cd backend
 mvn spring-boot:run
 ```
 
-API available at `http://localhost:8080/api/tasks`.
+API at `http://localhost:8080/api/tasks` (no auth).
 
 ### Frontend
 
@@ -35,33 +74,14 @@ npm install
 npm run dev
 ```
 
-UI available at `http://localhost:5173`. Vite proxies `/api` to the Java backend.
+UI at `http://localhost:5173`. Vite proxies `/api` to Java.
 
-## Frontend components
+---
 
-| Component | Responsibility |
-|-----------|----------------|
-| `Header` | Title and task statistics |
-| `TaskForm` | Create new tasks |
-| `TaskList` | Renders the task collection |
-| `TaskItem` | Toggle complete / delete a task |
-| `EmptyState` | Placeholder when no tasks exist |
-| `StatusMessage` | Loading and error feedback |
-
-State and API calls live in the `useTasks` hook (`src/hooks/useTasks.ts`).
-
-## API endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/api/tasks` | List tasks |
-| `POST` | `/api/tasks` | Create task `{ "title": "..." }` |
-| `PATCH` | `/api/tasks/{id}/toggle` | Toggle completion |
-| `DELETE` | `/api/tasks/{id}` | Delete task |
-
-## Tests
+## Tests / build
 
 ```bash
+cd next && npm run build
 cd backend && mvn test
 cd frontend && npm run build
 ```
